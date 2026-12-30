@@ -1,0 +1,45 @@
+{
+  "model_name": "mobilenet_v3_small",
+  "framework": "pytorch-onnx",
+  "opset": 17,
+  "input_name": "input",
+  "output_name": "logits",
+  "input_size": 224,
+  "channels": 3,
+  "layout": "NCHW",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "class_names": [
+    "Anthracnose",
+    "Bacterial Canker",
+    "Cutting Weevil",
+    "Die Back",
+    "Gall Midge",
+    "Healthy",
+    "Powdery Mildew",
+    "Sooty Mould"
+  ],
+  "num_classes": 8,
+  "metrics": {
+    "test_accuracy": 1,
+    "test_macro_f1": 1,
+    "val_best_macro_f1": 1,
+    "train_samples": 2853,
+    "val_samples": 565,
+    "test_samples": 561,
+    "dedup_exact": true,
+    "group_near_dups": true
+  },
+  "model_file": "mango_model.onnx",
+  "model_size_mb": 5.83,
+  "exported_at": "2026-12-30T17:44:42.896255+00:00",
+  "ready": true
+}

@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "MangoDoc",
+    "slug": "mango-doc",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "MangoDoc utilise la caméra pour photographier les feuilles de manguier et détecter leurs maladies hors-ligne.",
+        "NSPhotoLibraryUsageDescription": "MangoDoc accède à votre galerie pour analyser une photo de feuille de manguier déjà enregistrée."
+      }
+    },
+    "android": {
+      "package": "com.mangodoc.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#14532D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Autoriser MangoDoc à accéder à la caméra pour scanner les feuilles de manguier.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Autoriser MangoDoc à accéder à vos photos pour analyser une feuille de manguier."
+        }
+      ],
+      "onnxruntime-react-native",
+      "./plugins/withFixOrtGradle",
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9b7cb593-aeda-4c7b-b663-56741fb7bf25"
+      }
+    }
+  }
+}
