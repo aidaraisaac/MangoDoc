@@ -39,8 +39,8 @@ function formatDate(iso: string): string {
 
 export function HistoryScreen({ items, onSelect, onDelete, onClearAll, onGoScan }: Props) {
   const insets = useSafeAreaInsets();
-  const healthyCount = items.filter((i) => i.topClass === 'Healthy').length;
-  const diseaseCount = items.length - healthyCount;
+  const healthyCount = items.filter((i) => !i.isNotLeaf && i.topClass === 'Healthy').length;
+  const diseaseCount = items.filter((i) => !i.isNotLeaf && i.topClass !== 'Healthy').length;
 
   const confirmClear = () => {
     Alert.alert(
@@ -116,13 +116,17 @@ export function HistoryScreen({ items, onSelect, onDelete, onClearAll, onGoScan 
                 <View style={styles.cardBody}>
                   <View style={styles.rowBetween}>
                     <Text style={styles.cardTitle} numberOfLines={1}>
-                      {disease.nameFr}
+                      {item.isNotLeaf ? 'Feuille non détectée' : disease.nameFr}
                     </Text>
-                    <Text style={styles.cardPct}>{pct} %</Text>
+                    <Text style={styles.cardPct}>{item.isNotLeaf ? '—' : `${pct} %`}</Text>
                   </View>
                   <Text style={styles.cardDate}>{formatDate(item.timestamp)}</Text>
                   <View style={styles.tagRow}>
-                    <SeverityBadge level={disease.severity} label={disease.severityLabel} />
+                    {item.isNotLeaf ? (
+                      <SeverityBadge level="high" label="Non reconnue" />
+                    ) : (
+                      <SeverityBadge level={disease.severity} label={disease.severityLabel} />
+                    )}
                     <EngineBadge engine={item.engine} compact />
                   </View>
                 </View>

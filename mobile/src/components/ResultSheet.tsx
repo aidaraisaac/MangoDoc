@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   Modal,
@@ -23,12 +23,20 @@ interface Props {
 
 export function ResultSheet({ result, onClose, onScanAgain }: Props) {
   const insets = useSafeAreaInsets();
+  const [showRawAnyway, setShowRawAnyway] = useState(false);
+
+  useEffect(() => {
+    setShowRawAnyway(false);
+  }, [result?.id]);
+
   if (!result) return null;
 
   const disease = DISEASES[result.topClass];
   const palette = severityColors(disease.severity);
   const pct = Math.round(result.confidence * 100);
-  const isLowConfidence = result.confidence < 0.6;
+  const isFlaggedNonLeaf = Boolean(result.isNotLeaf && result.engine === 'onnx-native');
+  const isUncertain = Boolean(result.isUncertain && result.engine === 'onnx-native' && !isFlaggedNonLeaf);
+  const hideDiseaseCard = isFlaggedNonLeaf && !showRawAnyway;
 
   return (
     <Modal visible={Boolean(result)} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -61,83 +69,111 @@ export function ResultSheet({ result, onClose, onScanAgain }: Props) {
               <Ionicons name="information-circle-outline" size={20} color="#92400E" />
               <Text style={styles.demoBannerText}>
                 {result.note ??
-                  'Mode aperçu : entraîne le modèle dans le notebook Google Colab puis copie mango_model.onnx dans mobile/assets/model/ pour activer la vraie IA hors-ligne.'}
+                  'Mode démo : le modèle ONNX local n’est pas actif dans cette build.'}
               </Text>
             </View>
           )}
 
-          {isLowConfidence && result.engine === 'onnx-native' && (
+          {isFlaggedNonLeaf && (
+            <View style={styles.notLeafCard}>
+              <View style={styles.notLeafIcon}>
+                <Ionicons name="scan-outline" size={32} color={COLORS.high} />
+              </View>
+              <Text style={styles.notLeafTitle}>Feuille non détectée</Text>
+              <Text style={styles.notLeafText}>
+                {result.qualityMessage ??
+                  'Cette photo ne semble pas montrer une feuille de manguier. Place une seule feuille nette et bien éclairée dans le cadre.'}
+              </Text>
+              <Pressable
+                style={styles.toggleRawBtn}
+                onPress={() => setShowRawAnyway((v) => !v)}
+              >
+                <Text style={styles.toggleRawText}>
+                  {showRawAnyway
+                    ? 'Masquer le diagnostic brut'
+                    : 'Voir quand même la prédiction brute'}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {isUncertain && (
             <View style={styles.warnBanner}>
               <Ionicons name="alert-circle-outline" size={20} color={COLORS.medium} />
               <Text style={styles.warnBannerText}>
-                Confiance modérée ({pct} %). Reprends une photo bien éclairée, nette et centrée sur une seule feuille.
+                {result.qualityMessage ??
+                  `Confiance modérée (${pct} %). Reprends une photo bien éclairée, nette et centrée sur une seule feuille.`}
               </Text>
             </View>
           )}
 
-          <View style={styles.mainCard}>
-            <View style={styles.rowBetween}>
-              <SeverityBadge level={disease.severity} label={disease.severityLabel} />
-              <Text style={[styles.pctText, { color: palette.fg }]}>{pct} %</Text>
-            </View>
-            <Text style={styles.diseaseName}>{disease.nameFr}</Text>
-            <Text style={styles.scientific}>{disease.scientificName} · {disease.category}</Text>
-            <Text style={styles.description}>{disease.shortDescription}</Text>
-
-            <View style={styles.barTrack}>
-              <View style={[styles.barFill, { width: `${Math.max(pct, 3)}%`, backgroundColor: palette.fg }]} />
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Top 3 des probabilités</Text>
-            {result.top3.map((pred, idx) => {
-              const info = DISEASES[pred.classId];
-              const p = Math.round(pred.confidence * 100);
-              const color = idx === 0 ? palette.fg : COLORS.textSubtle;
-              return (
-                <View key={pred.classId} style={styles.probRow}>
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.probLabel, idx === 0 && styles.probLabelTop]}>
-                      {info.nameFr}
-                    </Text>
-                    <Text style={[styles.probPct, idx === 0 && styles.probLabelTop]}>{p} %</Text>
-                  </View>
-                  <View style={styles.miniTrack}>
-                    <View style={[styles.miniFill, { width: `${Math.max(p, 2)}%`, backgroundColor: color }]} />
-                  </View>
+          {!hideDiseaseCard && (
+            <>
+              <View style={styles.mainCard}>
+                <View style={styles.rowBetween}>
+                  <SeverityBadge level={disease.severity} label={disease.severityLabel} />
+                  <Text style={[styles.pctText, { color: palette.fg }]}>{pct} %</Text>
                 </View>
-              );
-            })}
-          </View>
+                <Text style={styles.diseaseName}>{disease.nameFr}</Text>
+                <Text style={styles.scientific}>{disease.scientificName} · {disease.category}</Text>
+                <Text style={styles.description}>{disease.shortDescription}</Text>
 
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="medkit-outline" size={18} color={palette.fg} />
-              <Text style={styles.cardTitle}>Que faire ?</Text>
-            </View>
-            {disease.treatments.map((step, i) => (
-              <View key={i} style={styles.bulletRow}>
-                <View style={[styles.stepNum, { backgroundColor: palette.bg }]}>
-                  <Text style={[styles.stepNumText, { color: palette.fg }]}>{i + 1}</Text>
+                <View style={styles.barTrack}>
+                  <View style={[styles.barFill, { width: `${Math.max(pct, 3)}%`, backgroundColor: palette.fg }]} />
                 </View>
-                <Text style={styles.bodyText}>{step}</Text>
               </View>
-            ))}
-          </View>
 
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.healthy} />
-              <Text style={styles.cardTitle}>Prévention</Text>
-            </View>
-            {disease.prevention.map((tip, i) => (
-              <View key={i} style={styles.bulletRow}>
-                <Ionicons name="checkmark" size={16} color={COLORS.healthy} style={{ marginTop: 2 }} />
-                <Text style={styles.bodyText}>{tip}</Text>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Top 3 des probabilités</Text>
+                {result.top3.map((pred, idx) => {
+                  const info = DISEASES[pred.classId];
+                  const p = Math.round(pred.confidence * 100);
+                  const color = idx === 0 ? palette.fg : COLORS.textSubtle;
+                  return (
+                    <View key={pred.classId} style={styles.probRow}>
+                      <View style={styles.rowBetween}>
+                        <Text style={[styles.probLabel, idx === 0 && styles.probLabelTop]}>
+                          {info.nameFr}
+                        </Text>
+                        <Text style={[styles.probPct, idx === 0 && styles.probLabelTop]}>{p} %</Text>
+                      </View>
+                      <View style={styles.miniTrack}>
+                        <View style={[styles.miniFill, { width: `${Math.max(p, 2)}%`, backgroundColor: color }]} />
+                      </View>
+                    </View>
+                  );
+                })}
               </View>
-            ))}
-          </View>
+
+              <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Ionicons name="medkit-outline" size={18} color={palette.fg} />
+                  <Text style={styles.cardTitle}>Que faire ?</Text>
+                </View>
+                {disease.treatments.map((step, i) => (
+                  <View key={i} style={styles.bulletRow}>
+                    <View style={[styles.stepNum, { backgroundColor: palette.bg }]}>
+                      <Text style={[styles.stepNumText, { color: palette.fg }]}>{i + 1}</Text>
+                    </View>
+                    <Text style={styles.bodyText}>{step}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.healthy} />
+                  <Text style={styles.cardTitle}>Prévention</Text>
+                </View>
+                {disease.prevention.map((tip, i) => (
+                  <View key={i} style={styles.bulletRow}>
+                    <Ionicons name="checkmark" size={16} color={COLORS.healthy} style={{ marginTop: 2 }} />
+                    <Text style={styles.bodyText}>{tip}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -219,12 +255,55 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: '#78350F',
   },
+  notLeafCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.lg,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    ...SHADOW.card,
+  },
+  notLeafIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: COLORS.highBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notLeafTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  notLeafText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+  },
+  toggleRawBtn: {
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.surfaceAlt,
+  },
+  toggleRawText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+  },
   warnBanner: {
     flexDirection: 'row',
     gap: 10,
     backgroundColor: COLORS.mediumBg,
     borderRadius: RADIUS.md,
     padding: 12,
+    borderWidth: 1,
+    borderColor: '#FCD34D',
   },
   warnBannerText: {
     flex: 1,

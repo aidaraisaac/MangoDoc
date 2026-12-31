@@ -42,6 +42,9 @@ export interface PredictionResult {
   engine: InferenceEngine;
   inferenceMs: number;
   note?: string;
+  isNotLeaf?: boolean;
+  isUncertain?: boolean;
+  qualityMessage?: string;
 }
 
 export interface ModelMeta {
